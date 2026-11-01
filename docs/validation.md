@@ -22,3 +22,8 @@ The repository test scripts are adapted to relative paths. A fresh SDK/IPK build
 a full router reboot and an authenticated interactive browser session were not
 tested. The new explicit activation helper is source-installation glue and has
 not been executed against the running semi-production routers.
+
+Version 1.3.1 adds an isolated same-LAN upstream gateway regression. Version 1.3.0
+fails its manual-mode forwarding case; the corrected version passes outbound
+and return traffic and retains DHCP-mode MAC enforcement. Live ms01 pings to
+both CVR HBB1 router addresses passed after fixing the gateway's route type.

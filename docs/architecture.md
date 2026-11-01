@@ -6,7 +6,8 @@ rather than a second address on their operating systems.
 1. WG-side traffic to an enabled VIP is DNATed to its bound client LAN IP.
 2. Client packets to configured remote WG ranges, exiting the selected WG
    interface, are SNATed to that VIP.
-3. Forward rules check the bound LAN interface and MAC. Revocation guards run
+3. Forward rules check the bound LAN interface and client IP; DHCP mode also
+   enforces the direct client Ethernet source MAC. Revocation guards run
    before fw4's general established-flow acceptance.
 4. LAN-to-mirror traffic gets DNAT and destination-side LAN SNAT for symmetric
    replies, including across explicitly managed LAN interfaces.
@@ -33,3 +34,6 @@ does not add or delete policy-routing rules.
 Manual mode does not fetch upstream DHCP data or require local DHCP reservations.
 Its LAN IP must be stable. Unobserved bindings may stay enabled; a conflicting
 observed MAC or an invalid local reservation withdraws the mapping.
+
+Manual mode permits the upstream gateway's Ethernet source on routed packets.
+Local neighbor validation still binds the configured client MAC to its LAN IP.

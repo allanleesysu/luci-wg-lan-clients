@@ -1,6 +1,6 @@
 # LuCI WG LAN Clients
 
-Version **1.3.0**, exported from the working Kwrt deployment.
+Version **1.3.1**, exported from the working Kwrt deployment.
 
 Give selected LAN clients a mirrored IPv4 address in one or more existing
 WireGuard site networks. Clients keep their LAN addresses; the site router
@@ -78,7 +78,8 @@ fresh installation. The deployed source itself passed the tests described below.
 
 If the site peer is not the clients' gateway, the actual default gateway needs a
 route to the **entire remote WG range** via the peer's stable LAN IP. A route
-only to the site's mirror /24 does not cover other WG sites.
+only to the site's mirror /24 does not cover other WG sites. Use route type
+unicast when specifying a next-hop gateway; type local is not a forwarding route.
 
 Manual LAN IPs must stay stable. Independent client WG routes or multi-NIC
 routing can bypass the selected LAN path.
@@ -128,3 +129,7 @@ sh tools/disable-mirrors.sh
 
 The service rechecks eligibility every 20 seconds. fw4 reloads restore mappings
 through the include hook. Reconciliation updates only wgclients_* chains.
+
+Manual-mode packets may arrive through the upstream gateway with its Ethernet
+MAC. They are matched by bound LAN and client IPv4; the configured client MAC
+is still checked against observed neighbors. DHCP mode keeps direct L2 checks.

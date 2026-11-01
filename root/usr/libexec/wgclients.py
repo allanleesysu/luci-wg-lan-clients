@@ -286,9 +286,9 @@ def snapshot(check_live=True):
             if n["enabled"] and n["eligible"]:
                 context=contexts[c["lan_interface"]]
                 mappings.append({"network":p["id"],"mac":c["mac"],"lan":c["ipv4"],
-                    "vip":n["wg_ipv4"],"lan_interface":c["lan_interface"],"context":context})
+                    "vip":n["wg_ipv4"],"lan_interface":c["lan_interface"],"context":context,"mode":source})
     for p in profiles:p["error"]="; ".join(errors[p["id"]])
-    return {"version":"1.3.0","lan":t,"contexts":list(contexts.values()),
+    return {"version":"1.3.1","lan":t,"contexts":list(contexts.values()),
         "lan_interfaces":list(choices.values()),"reservation_source":source,
         "networks":profiles,"clients":clients,"mappings":mappings}
 
@@ -339,10 +339,18 @@ def rules(s, history):
             f'iifname {lan} oifname {wg} ip saddr {real} ip daddr {remote} counter snat ip to {vip}')
         out["wgclients_forward"] += [
             f'iifname {wg} oifname {lan} ip saddr {remote} ip daddr {real} ct original ip daddr {vip} counter accept',
-            f'iifname {wg} oifname {lan} ct status snat ct original ip saddr {real} ct reply ip daddr {vip} counter accept',
-            f'iifname {lan} oifname {wg} ip saddr {real} ip daddr {remote} ether saddr != {mac} counter drop',
-            f'iifname {lan} oifname {wg} ether saddr {mac} ct status snat ct original ip saddr {real} ct reply ip daddr {vip} counter accept',
-            f'iifname {lan} oifname {wg} ether saddr {mac} ip saddr {real} ip daddr {remote} ct state new counter accept']
+            f'iifname {wg} oifname {lan} ct status snat ct original ip saddr {real} ct reply ip daddr {vip} counter accept']
+        # A non-gateway peer receives routed packets with the upstream gateway's
+        # Ethernet source MAC. In manual mode, bind by IP + LAN interface;
+        # inventory() still validates the client's MAC against local neighbors.
+        # DHCP-server mode retains direct-client L2 source enforcement.
+        l2 = "" if m.get("mode", "local") == "manual" else f"ether saddr {mac} "
+        if l2:
+            out["wgclients_forward"].append(
+                f'iifname {lan} oifname {wg} ip saddr {real} ip daddr {remote} ether saddr != {mac} counter drop')
+        out["wgclients_forward"] += [
+            f'iifname {lan} oifname {wg} {l2}ct status snat ct original ip saddr {real} ct reply ip daddr {vip} counter accept',
+            f'iifname {lan} oifname {wg} {l2}ip saddr {real} ip daddr {remote} ct state new counter accept']
     scoped=[dict(p,lan_device=t["device"],lan_first24=t["first24"])
             for p in s["networks"] for t in contexts]
     for p in scopes(scoped,history):

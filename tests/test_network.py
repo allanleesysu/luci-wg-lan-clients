@@ -37,7 +37,7 @@ b["profile_errors"].__globals__["run"]=b["run"]
 print("PASS: reserved-only, first-/24, collision, lease/MAC and multi-network validation",flush=True)
 
 prefix="wgc-v1-"
-names={n:prefix+n for n in ("r","c","d","b","h","w")}
+names={n:prefix+n for n in ("r","c","d","g","b","h","w")}
 created=[]
 children=[]
 
@@ -181,6 +181,33 @@ chain standard_nat {
     exchange("h","10.235.11.100","d",source="10.235.0.2",works=False)
     exchange("b","10.233.11.99","c",source="10.233.0.2",expect="10.233.0.2")
     print("PASS: independent client-LAN bindings, cross-LAN hairpin, per-LAN disable and Internet isolation",flush=True)
+    # A non-gateway WG peer receives the upstream gateway's Ethernet MAC.
+    # Place a gateway and the existing client on one LAN bridge in the router ns.
+    R,G,C=names["r"],names["g"],names["c"]
+    cmd(["ip","-n",R,"addr","del","10.234.0.1/22","dev","br-lan"])
+    cmd(["ip","-n",R,"link","set","br-lan","name","lan_member"])
+    cmd(["ip","-n",R,"link","add","br-lan","type","bridge"])
+    cmd(["ip","-n",R,"link","set","lan_member","master","br-lan"])
+    cmd(["ip","-n",R,"addr","add","10.234.0.1/22","dev","br-lan"])
+    cmd(["ip","-n",R,"link","set","br-lan","up"])
+    cmd(["ip","-n",R,"link","add","gw_member","type","veth","peer","name","eth0","netns",G])
+    cmd(["ip","-n",R,"link","set","gw_member","master","br-lan"])
+    cmd(["ip","-n",R,"link","set","gw_member","up"])
+    cmd(["ip","-n",G,"addr","add","10.234.0.254/22","dev","eth0"])
+    cmd(["ip","-n",G,"link","set","eth0","up"])
+    ncmd("g",["sysctl","-q","-w","net.ipv4.ip_forward=1","net.ipv4.conf.all.send_redirects=0","net.ipv4.conf.eth0.send_redirects=0"])
+    ncmd("c",["sysctl","-q","-w","net.ipv4.conf.all.accept_redirects=0","net.ipv4.conf.eth0.accept_redirects=0"])
+    cmd(["ip","-n",G,"route","add","10.235.0.0/16","via","10.234.0.1"])
+    cmd(["ip","-n",C,"route","add","10.235.0.0/16","via","10.234.0.254"])
+    routed=dict(mapping(p2),lan_interface="lan",context=t,mode="local")
+    multi_apply([routed])
+    exchange("c","10.235.0.2","h",works=False)
+    routed["mode"]="manual"
+    multi_apply([routed])
+    exchange("c","10.235.0.2","h",expect="10.235.11.99")
+    exchange("h","10.235.11.99","c",source="10.235.0.2",expect="10.235.0.2")
+    exchange("c","203.0.113.2","w",expect="203.0.113.1")
+    print("PASS: manual-mode forwarding through an upstream gateway; DHCP-mode MAC enforcement retained",flush=True)
 finally:
     for p in children:
         if p.poll() is None:
