@@ -1,0 +1,71 @@
+'use strict';
+import { popen } from 'fs';
+
+function shellquote(s) {
+    return "'" + replace(s, "'", "'\\''") + "'";
+}
+
+function backend(command, payload) {
+    let cmd = '/usr/sbin/wgclients ' + command;
+    if (payload != null)
+        cmd += ' ' + shellquote(sprintf('%J', payload));
+    const p = popen(cmd + ' 2>/dev/null', 'r');
+    if (!p)
+        return { ok: false, error: 'Unable to run WG client backend' };
+    const output = p.read('all');
+    p.close();
+    try {
+        return json(output);
+    }
+    catch (e) {
+        return { ok: false, error: 'WG client backend returned an invalid response' };
+    }
+}
+
+return {
+    'luci.wgclients': {
+        getClients: {
+            call: function() { return backend('status', null); }
+        },
+        setClient: {
+            args: { network: 'network', mac: 'mac', enabled: 'enabled', lan_interface: 'lan_interface' },
+            call: function(req) {
+                return backend('rpc', {
+                    action: 'setClient',
+                    network: req.args.network,
+                    mac: req.args.mac,
+                    enabled: req.args.enabled,
+                    lan_interface: req.args.lan_interface
+                });
+            }
+        },
+        setGlobals: {
+            args: { lan_interface: 'lan_interface', reservation_source: 'reservation_source' },
+            call: function(req) {
+                let data=req.args;
+                data.action='setGlobals';
+                return backend('rpc',data);
+            }
+        },
+        setBinding: {
+            args: { mac: 'mac', ipv4: 'ipv4', name: 'name', lan_interface: 'lan_interface' },
+            call: function(req) {
+                let data=req.args;
+                data.action='setBinding';
+                return backend('rpc',data);
+            }
+        },
+        setNetwork: {
+            args: {
+                id: 'id', label: 'label', interface: 'interface',
+                site_prefix: 'site_prefix', remote_prefixes: 'remote_prefixes',
+                enabled: 'enabled'
+            },
+            call: function(req) {
+                let data = req.args;
+                data.action = 'setNetwork';
+                return backend('rpc', data);
+            }
+        }
+    }
+};

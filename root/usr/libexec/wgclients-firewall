@@ -1,0 +1,3 @@
+#!/bin/sh
+# fw4 calls this only after its transaction is complete.
+exec /usr/sbin/wgclients sync

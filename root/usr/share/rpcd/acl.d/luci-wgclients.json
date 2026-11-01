@@ -1,0 +1,22 @@
+{
+  "luci-wgclients": {
+    "description": "Manage per-client WG address mirrors",
+    "read": {
+      "ubus": {
+        "luci.wgclients": [
+          "getClients"
+        ]
+      }
+    },
+    "write": {
+      "ubus": {
+        "luci.wgclients": [
+          "setClient",
+          "setNetwork",
+          "setGlobals",
+          "setBinding"
+        ]
+      }
+    }
+  }
+}

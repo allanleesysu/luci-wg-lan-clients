@@ -1,0 +1,15 @@
+{
+  "admin/network/wgclients": {
+    "title": "WG LAN Clients",
+    "order": 66,
+    "action": {
+      "type": "view",
+      "path": "network/wgclients"
+    },
+    "depends": {
+      "acl": [
+        "luci-wgclients"
+      ]
+    }
+  }
+}

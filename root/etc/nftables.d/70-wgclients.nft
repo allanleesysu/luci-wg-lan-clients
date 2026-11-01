@@ -1,0 +1,9 @@
+# WG LAN mirrors: private chains; restored by wgclients after fw4 reload.
+chain wgclients_dnat {
+    type nat hook prerouting priority -110; policy accept;
+}
+chain wgclients_snat {
+    type nat hook postrouting priority 90; policy accept;
+}
+chain wgclients_forward {
+}

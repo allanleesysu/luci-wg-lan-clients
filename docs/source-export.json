@@ -1,0 +1,62 @@
+{
+  "version": "1.3.0",
+  "source": "Deployed Kwrt WG LAN Clients",
+  "files": [
+    {
+      "source": "/usr/libexec/wgclients.py",
+      "path": "root/usr/libexec/wgclients.py",
+      "sha256": "b89ae76d2ae6a6da304223adbe30234130670a238e710cc0fb1ae73b89b49b23"
+    },
+    {
+      "source": "/usr/sbin/wgclients",
+      "path": "docs/platforms/kwrt-launcher.sh",
+      "sha256": "b57679dd536a0c0479a22ec1dcaa843771de60ee23e0c69a0fc8459a1ca08d74"
+    },
+    {
+      "source": "/www/luci-static/resources/view/network/wgclients.js",
+      "path": "htdocs/luci-static/resources/view/network/wgclients.js",
+      "sha256": "6d0a1db2818bd442563eb690bfdba535fa36fa0b06610b7b3be732195d7260f3"
+    },
+    {
+      "source": "/usr/share/rpcd/ucode/luci.wgclients",
+      "path": "root/usr/share/rpcd/ucode/luci.wgclients",
+      "sha256": "084eb7fbfb978d0c17d0605574d849a518e70ee9e107212f8bc513e118d45f1a"
+    },
+    {
+      "source": "/usr/share/rpcd/acl.d/luci-wgclients.json",
+      "path": "root/usr/share/rpcd/acl.d/luci-wgclients.json",
+      "sha256": "c33fef68c03f13083266af583ecfa9201a8a252b535377567fffa0cd712cc3fe"
+    },
+    {
+      "source": "/usr/share/luci/menu.d/luci-wgclients.json",
+      "path": "root/usr/share/luci/menu.d/luci-wgclients.json",
+      "sha256": "9200ded4a62bbe10ed2c296f5be74c3960919d0b32383960b658fc864369082f"
+    },
+    {
+      "source": "/etc/init.d/wgclients",
+      "path": "root/etc/init.d/wgclients",
+      "sha256": "f6299fa7e9dff0b8011378eedc85fb60dca1cf22ced8af0c083c2a31912cf84d"
+    },
+    {
+      "source": "/etc/nftables.d/70-wgclients.nft",
+      "path": "root/etc/nftables.d/70-wgclients.nft",
+      "sha256": "70464333d7a08238a96dc8afe79c548611321f2714d0a15031133cc32b631b38"
+    },
+    {
+      "source": "/usr/share/nftables.d/chain-pre/forward/50-wgclients.nft",
+      "path": "root/usr/share/nftables.d/chain-pre/forward/50-wgclients.nft",
+      "sha256": "2e0788e90c163ca1b9145b4a5de3a77d42eb250d741f8013ee4ac72cbdfc9236"
+    },
+    {
+      "source": "/usr/libexec/wgclients-firewall",
+      "path": "root/usr/libexec/wgclients-firewall",
+      "sha256": "1d7521a877c125c291b18df097874d0b7328997210dd0cce004238f652aea124"
+    }
+  ],
+  "packaging_additions": [
+    "root/usr/sbin/wgclients",
+    "root/etc/config/wgclients",
+    "Makefile",
+    "tools/activate.sh"
+  ]
+}

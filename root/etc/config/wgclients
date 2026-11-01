@@ -1,0 +1,5 @@
+# No networks or clients enabled by default.
+# local: DHCP server mode; manual: non-DHCP server mode.
+config globals 'main'
+    option lan_interface 'lan'
+    option reservation_source 'local'

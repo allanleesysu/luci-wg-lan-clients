@@ -1,0 +1,8 @@
+#!/bin/sh
+# Prefer the deployed private runtime when present; otherwise use system Python.
+if [ -x /opt/wgclients-python/usr/bin/python3 ]; then
+    export PYTHONHOME=/opt/wgclients-python/usr
+    export LD_LIBRARY_PATH=/opt/wgclients-python/usr/lib
+    exec /opt/wgclients-python/usr/bin/python3 /usr/libexec/wgclients.py "$@"
+fi
+exec /usr/bin/python3 /usr/libexec/wgclients.py "$@"
