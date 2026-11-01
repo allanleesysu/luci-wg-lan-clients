@@ -27,3 +27,16 @@ Version 1.3.1 adds an isolated same-LAN upstream gateway regression. Version 1.3
 fails its manual-mode forwarding case; the corrected version passes outbound
 and return traffic and retains DHCP-mode MAC enforcement. Live ms01 pings to
 both CVR HBB1 router addresses passed after fixing the gateway's route type.
+
+Version 1.4.0 adds automatic symmetric inbound mirror replies. Isolated tests
+cover a client with an independent route to the same WG network, a connection
+to that client's direct tunnel address, and revocation of an established inbound
+server-push stream. The full DHCP/manual, multi-network, multi-LAN, hairpin and
+Internet isolation matrix passed. No client route is changed.
+
+Live CVR and Kwrt deployments passed fw4 checks. From Kwrt, SER7 mirrors
+10.233.11.127 and 10.235.11.127 answered without loss in the test samples.
+From CVR, Kwrt's 10.233.10.118 and 10.235.10.118 answered without loss.
+SER7 retained its direct 10.233.1.6 tunnel route and ordinary Internet access.
+Direct-tunnel pings showed packet loss; this is not claimed as fixed by NAT.
+No networking, WG, or full firewall restart was performed.

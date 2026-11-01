@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0
+
+Make symmetric replies automatic for all inbound WG mirror connections.
+Source NAT to the bound router LAN IP prevents clients with independent WG
+routes from replying through the wrong tunnel. No return-path setting is needed.
+Connections to a client's own WG address keep their direct tunnel path.
+Applications receiving mirrored connections see the router LAN IP as source.
+
+Add reverse-flow revocation guards and tests for independent client tunnels,
+direct-tunnel connections, and established incoming server-push revocation.
+Existing connections keep their previous NAT state until reconnected.
+
 ## 1.3.1
 
 Fix manual-mode traffic forwarded by a separate upstream LAN gateway.

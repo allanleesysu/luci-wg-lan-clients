@@ -1,11 +1,11 @@
 {
-  "version": "1.3.1",
+  "version": "1.4.0",
   "source": "Deployed Kwrt WG LAN Clients",
   "files": [
     {
       "source": "/usr/libexec/wgclients.py",
       "path": "root/usr/libexec/wgclients.py",
-      "sha256": "675f38f1880143843c813328d1ceeb353209a96d4129f0ae06ee7026f5963600"
+      "sha256": "742302d8419e2993bb7335590b70d2a217702ce01a31a9e68d07f9a7357b7d57"
     },
     {
       "source": "/usr/sbin/wgclients",

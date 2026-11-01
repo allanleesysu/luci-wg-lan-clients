@@ -4,6 +4,10 @@ The site router owns the WG site /24. Clients gain a NAT-based routed identity
 rather than a second address on their operating systems.
 
 1. WG-side traffic to an enabled VIP is DNATed to its bound client LAN IP.
+   It is also SNATed to the bound router LAN IP, so replies always traverse the
+   same NAT mapping. Conntrack reverses both translations. This is mandatory
+   for every enabled mirror; direct client tunnel traffic is unaffected.
+   Incoming applications see the router LAN IP as source.
 2. Client packets to configured remote WG ranges, exiting the selected WG
    interface, are SNATed to that VIP.
 3. Forward rules check the bound LAN interface and client IP; DHCP mode also

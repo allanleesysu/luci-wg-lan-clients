@@ -131,11 +131,11 @@ chain standard_nat {
     exchange("c","203.0.113.2","w",expect="203.0.113.1")
     exchange("b","10.233.11.99","c",source="10.233.0.2",works=False)
     apply([mapping(p1)])
-    exchange("b","10.233.11.99","c",source="10.233.0.2",expect="10.233.0.2")
+    exchange("b","10.233.11.99","c",source="10.233.0.2",expect="10.234.0.1")
     exchange("c","10.233.0.2","b",expect="10.233.11.99")
     exchange("h","10.235.11.99","c",source="10.235.0.2",works=False)
     apply([mapping(p2)])
-    exchange("h","10.235.11.99","c",source="10.235.0.2",expect="10.235.0.2")
+    exchange("h","10.235.11.99","c",source="10.235.0.2",expect="10.234.0.1")
     exchange("c","10.235.0.2","h",expect="10.235.11.99")
     exchange("b","10.233.11.99","c",source="10.233.0.2",works=False)
     apply([mapping(p1),mapping(p2)])
@@ -172,14 +172,14 @@ chain standard_nat {
         history=[dict(p,lan_device=x["device"],lan_first24=x["first24"]) for p in [p1,p2] for x in [t,t2]]
         ncmd("r",["nft","-f","-"],data=b["nft_batch"](s,history))
     multi_apply([a,d])
-    exchange("h","10.235.11.100","d",source="10.235.0.2",expect="10.235.0.2")
+    exchange("h","10.235.11.100","d",source="10.235.0.2",expect="10.210.0.1")
     exchange("d","10.235.0.2","h",expect="10.235.11.100")
     exchange("c","10.235.11.100","d",expect="10.210.0.1")
     exchange("d","10.233.11.99","c",expect="10.234.0.1")
     exchange("d","203.0.113.2","w",expect="203.0.113.1")
     multi_apply([a])
     exchange("h","10.235.11.100","d",source="10.235.0.2",works=False)
-    exchange("b","10.233.11.99","c",source="10.233.0.2",expect="10.233.0.2")
+    exchange("b","10.233.11.99","c",source="10.233.0.2",expect="10.234.0.1")
     print("PASS: independent client-LAN bindings, cross-LAN hairpin, per-LAN disable and Internet isolation",flush=True)
     # A non-gateway WG peer receives the upstream gateway's Ethernet MAC.
     # Place a gateway and the existing client on one LAN bridge in the router ns.
@@ -205,9 +205,37 @@ chain standard_nat {
     routed["mode"]="manual"
     multi_apply([routed])
     exchange("c","10.235.0.2","h",expect="10.235.11.99")
-    exchange("h","10.235.11.99","c",source="10.235.0.2",expect="10.235.0.2")
+    exchange("h","10.235.11.99","c",source="10.235.0.2",expect="10.234.0.1")
     exchange("c","203.0.113.2","w",expect="203.0.113.1")
     print("PASS: manual-mode forwarding through an upstream gateway; DHCP-mode MAC enforcement retained",flush=True)
+    # Client also has an independent WG path to the remote network.
+    cmd(["ip","-n",C,"link","add","client-wg","type","veth","peer","name","native-wg","netns",names["h"]])
+    cmd(["ip","-n",C,"addr","add","192.0.2.10/30","dev","client-wg"])
+    cmd(["ip","-n",C,"link","set","client-wg","up"])
+    cmd(["ip","-n",names["h"],"addr","add","192.0.2.9/30","dev","native-wg"])
+    cmd(["ip","-n",names["h"],"link","set","native-wg","up"])
+    cmd(["ip","-n",C,"route","replace","10.235.0.0/16","via","192.0.2.9","dev","client-wg"])
+    own=dict(mapping(p2),lan_interface="lan",context=t,mode="local")
+    multi_apply([own])
+    exchange("h","10.235.11.99","c",source="10.235.0.2",expect="10.234.0.1")
+    assert "client-wg" in ncmd("c",["ip","route","get","10.235.0.2"]).stdout
+    # A connection to the client's own tunnel address keeps its direct path.
+    exchange("h","192.0.2.10","c",source="10.235.0.2",expect="10.235.0.2")
+    # An established incoming mirrored connection must also stop server-push
+    # traffic after membership is disabled.
+    pushserver="import socket,sys; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(('0.0.0.0',18101)); s.listen(1); print('READY',flush=True); c,a=s.accept(); c.sendall(b'one'); sys.stdin.readline(); c.sendall(b'two'); c.close(); s.close()"
+    sp=subprocess.Popen(["ip","netns","exec",names["c"],"python3","-u","-c",pushserver],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    children.append(sp);assert sp.stdout.readline().strip()=="READY"
+    pushclient="import socket,sys; s=socket.create_connection(('10.235.11.99',18101),timeout=2,source_address=('10.235.0.2',0)); print(s.recv(10).decode(),flush=True); sys.stdin.readline(); s.settimeout(2); print(s.recv(10).decode(),flush=True)"
+    pc=subprocess.Popen(["ip","netns","exec",names["h"],"python3","-u","-c",pushclient],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    children.append(pc);assert pc.stdout.readline().strip()=="one"
+    multi_apply([])
+    sp.stdin.write("send\n");sp.stdin.flush()
+    pc.stdin.write("read\n");pc.stdin.flush()
+    textout,err=pc.communicate(timeout=5)
+    assert pc.returncode!=0 and "two" not in textout,"Revoked incoming connection leaked server traffic"
+    exchange("c","203.0.113.2","w",expect="203.0.113.1")
+    print("PASS: reply-via-router preserves an independent client WG route; incoming-flow revocation and Internet isolation",flush=True)
 finally:
     for p in children:
         if p.poll() is None:

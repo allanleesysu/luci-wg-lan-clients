@@ -288,7 +288,7 @@ def snapshot(check_live=True):
                 mappings.append({"network":p["id"],"mac":c["mac"],"lan":c["ipv4"],
                     "vip":n["wg_ipv4"],"lan_interface":c["lan_interface"],"context":context,"mode":source})
     for p in profiles:p["error"]="; ".join(errors[p["id"]])
-    return {"version":"1.3.1","lan":t,"contexts":list(contexts.values()),
+    return {"version":"1.4.0","lan":t,"contexts":list(contexts.values()),
         "lan_interfaces":list(choices.values()),"reservation_source":source,
         "networks":profiles,"clients":clients,"mappings":mappings}
 
@@ -337,6 +337,11 @@ def rules(s, history):
                 f'iifname {{ {srcdev}, {lan} }} oifname {{ {srcdev}, {lan} }} ct status dnat ct original ip daddr {vip} ct reply ip saddr {real} counter accept')
         out["wgclients_snat"].append(
             f'iifname {lan} oifname {wg} ip saddr {real} ip daddr {remote} counter snat ip to {vip}')
+        # Every inbound mirror flow returns through this router, including clients
+        # with an independent WG or policy route. Direct client tunnel flows are
+        # not DNATed here and are unaffected.
+        out["wgclients_snat"].append(
+            f'iifname {wg} oifname {lan} ip saddr {remote} ct status dnat ct original ip daddr {vip} ip daddr {real} counter snat ip to {t["address"]}')
         out["wgclients_forward"] += [
             f'iifname {wg} oifname {lan} ip saddr {remote} ip daddr {real} ct original ip daddr {vip} counter accept',
             f'iifname {wg} oifname {lan} ct status snat ct original ip saddr {real} ct reply ip daddr {vip} counter accept']
@@ -349,6 +354,7 @@ def rules(s, history):
             out["wgclients_forward"].append(
                 f'iifname {lan} oifname {wg} ip saddr {real} ip daddr {remote} ether saddr != {mac} counter drop')
         out["wgclients_forward"] += [
+            f'iifname {lan} oifname {wg} {l2}ip saddr {real} ct status dnat ct original ip daddr {vip} ct reply ip saddr {real} counter accept',
             f'iifname {lan} oifname {wg} {l2}ct status snat ct original ip saddr {real} ct reply ip daddr {vip} counter accept',
             f'iifname {lan} oifname {wg} {l2}ip saddr {real} ip daddr {remote} ct state new counter accept']
     scoped=[dict(p,lan_device=t["device"],lan_first24=t["first24"])
@@ -361,6 +367,7 @@ def rules(s, history):
         hosts=f"{site.network_address+2}-{site.network_address+254}"
         out["wgclients_forward"] += [
             f'iifname {wg} oifname {lan} ct status dnat ct original ip daddr {hosts} ip daddr {first} counter drop',
+            f'iifname {lan} oifname {wg} ct status dnat ct original ip daddr {hosts} ct reply ip saddr {first} counter drop',
             f'iifname {{ {wg}, {lan} }} oifname {{ {wg}, {lan} }} ct status snat ct original ip saddr {first} ct reply ip daddr {hosts} counter drop']
         for source in contexts:
             out["wgclients_forward"].append(
