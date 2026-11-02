@@ -178,15 +178,64 @@ return view.extend({
         root.appendChild(netbox);
         var table = E('table', { 'class':'table cbi-section-table' });
         var header = E('tr', { 'class':'tr table-titles' });
-        [ _('Client / reservation'), _('Bound LAN'), _('LAN IPv4'), _('MAC'), _('Eligibility') ].forEach(function(x) {
-            header.appendChild(E('th', { 'class':'th' }, x));
-        });
+        var columns = [
+            { label: _('Client / reservation'), value: function(c) { return c.name || _('Unknown'); } },
+            { label: _('Bound LAN'), value: function(c) { return c.lan_interface; } },
+            { label: _('LAN IPv4'), ip: true, value: function(c) { return c.ipv4; } },
+            { label: _('MAC'), value: function(c) { return c.mac; } },
+            { label: _('Eligibility'), value: function(c) { return c.eligible ? _('Eligible') : c.reason; } }
+        ];
         networks.forEach(function(p) {
-            header.appendChild(E('th', { 'class':'th' }, p.label));
+            columns.push({ label: p.label, ip: true, value: function(c) {
+                return (c.networks[p.id] || {}).wg_ipv4;
+            } });
+        });
+        var rows = [];
+        var sortColumn = -1;
+        var sortDescending = false;
+        function sortValue(value, ip) {
+            if (value == null || value === '' || value === '—') return null;
+            if (!ip) return String(value).toLowerCase();
+            var parts = String(value).split('.');
+            if (parts.length !== 4 || parts.some(function(part) {
+                return !/^\d{1,3}$/.test(part) || Number(part) > 255;
+            })) return null;
+            return parts.reduce(function(total, part) { return total * 256 + Number(part); }, 0);
+        }
+        function sortRows(index) {
+            sortDescending = sortColumn === index ? !sortDescending : false;
+            sortColumn = index;
+            var column = columns[index];
+            rows.sort(function(a, b) {
+                var av = sortValue(column.value(a.client), column.ip);
+                var bv = sortValue(column.value(b.client), column.ip);
+                // Keep missing addresses last in either direction and equal values stable.
+                if (av === null || bv === null)
+                    return av === bv ? a.index - b.index : (av === null ? 1 : -1);
+                var order = column.ip ? av - bv : av.localeCompare(bv, undefined, { numeric: true });
+                return (sortDescending ? -order : order) || a.index - b.index;
+            });
+            rows.forEach(function(entry) { body.appendChild(entry.row); });
+            columns.forEach(function(col, i) {
+                col.heading.setAttribute('aria-sort', i === index
+                    ? (sortDescending ? 'descending' : 'ascending') : 'none');
+                col.indicator.textContent = i === index ? (sortDescending ? ' ▼' : ' ▲') : ' ↕';
+            });
+        }
+        columns.forEach(function(column, index) {
+            column.indicator = E('span', { 'aria-hidden': 'true' }, ' ↕');
+            column.heading = E('th', { 'class': 'th', scope: 'col', 'aria-sort': 'none',
+                style: 'cursor:pointer', click: function() { sortRows(index); } },
+                E('button', {
+                    type: 'button',
+                    style: 'font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer;text-align:inherit;width:100%',
+                    title: _('Sort by') + ' ' + column.label
+                }, [ column.label, column.indicator ]));
+            header.appendChild(column.heading);
         });
         table.appendChild(E('thead', {}, header));
         var body = E('tbody');
-        (data.clients || []).forEach(function(c) {
+        (data.clients || []).forEach(function(c, index) {
             var row = E('tr', { 'class':'tr cbi-section-table-row' }, [
                 cell(E('div', {}, [
                     E('strong', {}, c.name || _('Unknown')),
@@ -216,6 +265,7 @@ return view.extend({
                     !n.eligible && n.reason ? E('div', { style:'font-size:.85em; margin-top:.3em' }, n.reason) : ''
                 ])));
             });
+            rows.push({ client: c, row: row, index: index });
             body.appendChild(row);
         });
         table.appendChild(body);

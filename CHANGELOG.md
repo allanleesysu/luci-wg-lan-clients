@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.1
+
+Add ascending/descending sorting to every client-table header, including WG
+address columns. IPv4 addresses sort numerically, missing addresses stay last,
+and equal values retain their original order. Header buttons support keyboard
+activation and expose direction through arrows and aria-sort. Existing row
+actions remain bound to their clients.
+
+Use a versioned view filename and update the menu action so ordinary page
+reloads fetch the new code even on LuCI builds with fixed resource versions.
+Add UI sorting regression tests.
+
 ## 1.4.0
 
 Make symmetric replies automatic for all inbound WG mirror connections.

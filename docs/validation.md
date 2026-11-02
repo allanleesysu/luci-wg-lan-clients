@@ -40,3 +40,11 @@ From CVR, Kwrt's 10.233.10.118 and 10.235.10.118 answered without loss.
 SER7 retained its direct 10.233.1.6 tunnel route and ordinary Internet access.
 Direct-tunnel pings showed packet loss; this is not claimed as fixed by NAT.
 No networking, WG, or full firewall restart was performed.
+
+Version 1.4.1 adds UI sorting regression coverage using synthetic cases and live
+router status snapshots: both directions, numeric LAN/WG IPv4 ordering, empty
+addresses, stable ties, all headers, accessibility state, empty/single-row
+tables, and action callbacks after sorting. Sorting performs no backend calls.
+The view path is versioned to invalidate cached code on both fixed-version
+Kwrt LuCI and package-timestamp-based OpenWrt LuCI. An interactive browser
+session is still not part of this automated verification.

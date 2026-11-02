@@ -1,13 +1,15 @@
 # LuCI WG LAN Clients
 
-Version **1.4.0**, exported from the working Kwrt deployment.
+Version **1.4.1**, exported from the working Kwrt deployment.
 
 Give selected LAN clients a mirrored IPv4 address in one or more existing
 WireGuard site networks. Clients keep their LAN addresses; the site router
 performs scoped DNAT/SNAT. No client WireGuard installation or extra client
 address is required when traffic follows the site-router path.
 
-Open **Network → WG LAN Clients** in LuCI.
+Open **Network → WG LAN Clients** in LuCI. Click any client-table header to
+sort ascending; click it again to sort descending. LAN and WG IPv4 addresses
+sort numerically, with missing addresses last. Arrows show the active direction.
 
 ## Modes and interfaces
 
@@ -67,6 +69,8 @@ sh tools/activate.sh
 Activation adds only feature-owned chains and the forward jump, registers its
 fw4 restoration hook, starts reconciliation and reloads rpcd. It does not restart
 networking, WireGuard, DHCP, or the full firewall. Refresh LuCI afterward.
+The versioned view filename prevents browsers from reusing older page code,
+including on firmware with a fixed LuCI resource cache version.
 
 Configure the master mode, client-side interface bindings, existing WG networks,
 and per-client memberships in the page. New mappings are disabled by default.
@@ -115,7 +119,8 @@ keys, generated history and router backups are excluded.
 
 ~~~
 python3 -m py_compile root/usr/libexec/wgclients.py
-node --check htdocs/luci-static/resources/view/network/wgclients.js
+node tests/test_ui_sort.js
+node --check htdocs/luci-static/resources/view/network/wgclients_v1_4_1.js
 python3 tests/test_policy.py
 sudo python3 tests/test_network.py
 python3 tools/check-export.py
