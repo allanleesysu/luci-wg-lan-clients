@@ -27,7 +27,7 @@ function find(node, tag) {
 }
 const calls = [];
 const rpc = { declare: spec => (...args) => { calls.push([spec.method, args]); return Promise.resolve({ok: true}); } };
-const source = readFile(args[0] || 'htdocs/luci-static/resources/view/network/wgclients_v1_4_1.js');
+const source = readFile(args[0] || 'htdocs/luci-static/resources/view/network/wgclients_v1_4_2.js');
 const view = new Function('view', 'rpc', 'ui', 'E', '_', 'window', source)(
     {extend: o => o}, rpc, {}, E, s => s, {location:{reload: () => {}}});
 function client(name, ip, wg, extra = {}) {
@@ -79,3 +79,77 @@ for (const h of find(liveTable,'thead').children[0].children) {
     assert(liveBody.children.length === liveRows.length && liveRows.every(r => liveBody.children.includes(r)), 'live rows preserved');
 }
 printResult('PASS: numeric LAN/WG IPs, both directions, stable ties, missing values, names, all headers, accessibility state, RPC isolation, row actions, empty/single rows, and ' + liveRows.length + ' live clients');
+
+const storageKey = 'luci.wgclients.clientSort';
+const stored = new Map();
+const browser = {
+    localStorage: {getItem: k => stored.get(k) || null, setItem: (k,v) => stored.set(k,v)},
+    location: {reload: () => {}}
+};
+function makeView(browserWindow) {
+    return new Function('view', 'rpc', 'ui', 'E', '_', 'window', source)(
+        {extend: o => o}, rpc, {}, E, s => s, browserWindow);
+}
+const savedView = makeView(browser);
+function savedTable(d = data) { return find(savedView.render(d), 'table'); }
+function names(t) {
+    return find(t, 'tbody').children.map(row => find(row.children[0], 'strong').children[0]).join(',');
+}
+function headingsOf(t) { return find(t,'thead').children[0].children; }
+let savedTableEl = savedTable();
+headingsOf(savedTableEl)[2].attrs.click();
+assert(JSON.parse(stored.get(storageKey)).column === 'ipv4', 'saved stable LAN IP column ID');
+assert(JSON.parse(stored.get(storageKey)).descending === false, 'save ascending preference');
+savedTableEl = savedTable();
+assert(names(savedTableEl) === 'alpha,alpha,Bravo,Delta,Charlie', 'ascending restored on revisit');
+assert(headingsOf(savedTableEl)[2].attrs['aria-sort'] === 'ascending', 'restored ascending indicator');
+headingsOf(savedTableEl)[2].attrs.click();
+assert(names(savedTableEl) === 'Delta,Bravo,alpha,alpha,Charlie', 'first click after restore toggles descending');
+assert(JSON.parse(stored.get(storageKey)).descending === true, 'save descending preference');
+savedTableEl = savedTable();
+assert(names(savedTableEl) === 'Delta,Bravo,alpha,alpha,Charlie', 'descending restored without toggling');
+assert(headingsOf(savedTableEl)[2].attrs['aria-sort'] === 'descending', 'restored descending indicator');
+async function testToggleReload() {
+    let reloaded = null;
+    browser.location.reload = () => { reloaded = savedTable(); };
+    const action = find(find(savedTableEl, 'tbody').children[0].children[5], 'button');
+    action.attrs.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    assert(reloaded && names(reloaded) === 'Delta,Bravo,alpha,alpha,Charlie',
+        'successful Enable/Disable reload restores exact previous sort');
+    headingsOf(reloaded)[5].attrs.click();
+    assert(JSON.parse(stored.get(storageKey)).column === 'network:test', 'WG ID stored instead of index or label');
+    const reordered = Object.assign({}, data, {networks:[
+        {id:'new',label:'A different network'}, {id:'test',label:'Renamed WG network'}
+    ]});
+    let t = savedTable(reordered);
+    assert(headingsOf(t)[6].attrs['aria-sort'] === 'ascending', 'WG preference follows stable ID after reorder/rename');
+    assert(names(t) === 'alpha,alpha,Bravo,Delta,Charlie', 'WG ordering restored after reorder');
+    t = savedTable(Object.assign({}, data, {networks:[]}));
+    assert(names(t) === 'Bravo,alpha,Charlie,Delta,alpha', 'removed WG column safely falls back');
+    for (const invalid of ['{bad json', 'null', '[]',
+        '{"column":"ipv4","descending":"false"}', '{"column":"missing","descending":true}']) {
+        stored.set(storageKey, invalid);
+        t = savedTable();
+        assert(names(t) === 'Bravo,alpha,Charlie,Delta,alpha', 'invalid preference safely ignored: ' + invalid);
+    }
+    const blocked = makeView({
+        get localStorage() { throw new Error('Storage blocked'); },
+        location: {reload: () => {}}
+    });
+    t = find(blocked.render(data), 'table');
+    headingsOf(t)[2].attrs.click();
+    assert(names(t) === 'alpha,alpha,Bravo,Delta,Charlie', 'blocked storage still permits sorting');
+    const writeBlocked = makeView({
+        localStorage: {
+            getItem: () => '{"column":"ipv4","descending":true}',
+            setItem: () => { throw new Error('Quota exceeded'); }
+        },
+        location: {reload: () => {}}
+    });
+    t = find(writeBlocked.render(data), 'table');
+    assert(names(t) === 'Delta,Bravo,alpha,alpha,Charlie', 'restore works when storage writes fail');
+    printResult('PASS: saved sort, reload after Enable/Disable, revisit, restored direction/toggle, stable WG IDs, removed columns, malformed data, and blocked/quota-limited storage');
+}
+testToggleReload().catch(e => { throw e; });

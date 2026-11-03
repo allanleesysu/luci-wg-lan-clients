@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.2
+
+Remember client sorting in browser local storage and restore it after
+Enable/Disable reloads and later page visits. Stable column identifiers retain
+WG selection when networks are reordered or renamed. Missing columns, malformed
+preferences and blocked storage safely fall back to the original order.
+Use a new versioned view path to bypass cached v1.4.1 code.
+
 ## 1.4.1
 
 Add ascending/descending sorting to every client-table header, including WG

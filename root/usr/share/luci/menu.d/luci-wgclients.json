@@ -4,7 +4,7 @@
     "order": 66,
     "action": {
       "type": "view",
-      "path": "network/wgclients_v1_4_1"
+      "path": "network/wgclients_v1_4_2"
     },
     "depends": {
       "acl": [

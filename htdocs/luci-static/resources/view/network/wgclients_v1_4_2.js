@@ -179,17 +179,18 @@ return view.extend({
         var table = E('table', { 'class':'table cbi-section-table' });
         var header = E('tr', { 'class':'tr table-titles' });
         var columns = [
-            { label: _('Client / reservation'), value: function(c) { return c.name || _('Unknown'); } },
-            { label: _('Bound LAN'), value: function(c) { return c.lan_interface; } },
-            { label: _('LAN IPv4'), ip: true, value: function(c) { return c.ipv4; } },
-            { label: _('MAC'), value: function(c) { return c.mac; } },
-            { label: _('Eligibility'), value: function(c) { return c.eligible ? _('Eligible') : c.reason; } }
+            { key: 'client', label: _('Client / reservation'), value: function(c) { return c.name || _('Unknown'); } },
+            { key: 'lan', label: _('Bound LAN'), value: function(c) { return c.lan_interface; } },
+            { key: 'ipv4', label: _('LAN IPv4'), ip: true, value: function(c) { return c.ipv4; } },
+            { key: 'mac', label: _('MAC'), value: function(c) { return c.mac; } },
+            { key: 'eligibility', label: _('Eligibility'), value: function(c) { return c.eligible ? _('Eligible') : c.reason; } }
         ];
         networks.forEach(function(p) {
-            columns.push({ label: p.label, ip: true, value: function(c) {
+            columns.push({ key: 'network:' + p.id, label: p.label, ip: true, value: function(c) {
                 return (c.networks[p.id] || {}).wg_ipv4;
             } });
         });
+        var sortStorageKey = 'luci.wgclients.clientSort';
         var rows = [];
         var sortColumn = -1;
         var sortDescending = false;
@@ -202,8 +203,9 @@ return view.extend({
             })) return null;
             return parts.reduce(function(total, part) { return total * 256 + Number(part); }, 0);
         }
-        function sortRows(index) {
-            sortDescending = sortColumn === index ? !sortDescending : false;
+        function sortRows(index, descending) {
+            sortDescending = typeof descending === 'boolean'
+                ? descending : (sortColumn === index ? !sortDescending : false);
             sortColumn = index;
             var column = columns[index];
             rows.sort(function(a, b) {
@@ -221,6 +223,13 @@ return view.extend({
                     ? (sortDescending ? 'descending' : 'ascending') : 'none');
                 col.indicator.textContent = i === index ? (sortDescending ? ' ▼' : ' ▲') : ' ↕';
             });
+            try {
+                window.localStorage.setItem(sortStorageKey, JSON.stringify({
+                    column: column.key, descending: sortDescending
+                }));
+            } catch (e) {
+                // Sorting still works when browser storage is unavailable.
+            }
         }
         columns.forEach(function(column, index) {
             column.indicator = E('span', { 'aria-hidden': 'true' }, ' ↕');
@@ -269,6 +278,18 @@ return view.extend({
             body.appendChild(row);
         });
         table.appendChild(body);
+        try {
+            var savedSort = JSON.parse(window.localStorage.getItem(sortStorageKey));
+            if (savedSort && typeof savedSort.column === 'string' &&
+                typeof savedSort.descending === 'boolean') {
+                var savedIndex = columns.findIndex(function(column) {
+                    return column.key === savedSort.column;
+                });
+                if (savedIndex >= 0) sortRows(savedIndex, savedSort.descending);
+            }
+        } catch (e) {
+            // Ignore stale or malformed preferences and blocked storage.
+        }
         root.appendChild(E('h3', {}, _('Client membership')));
         root.appendChild(table);
         root.appendChild(E('p', {}, [

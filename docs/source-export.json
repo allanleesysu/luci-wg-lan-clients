@@ -1,5 +1,5 @@
 {
-  "version": "1.4.1",
+  "version": "1.4.2",
   "source": "Deployed Kwrt WG LAN Clients",
   "files": [
     {
@@ -13,9 +13,9 @@
       "sha256": "b57679dd536a0c0479a22ec1dcaa843771de60ee23e0c69a0fc8459a1ca08d74"
     },
     {
-      "source": "/www/luci-static/resources/view/network/wgclients_v1_4_1.js",
-      "path": "htdocs/luci-static/resources/view/network/wgclients_v1_4_1.js",
-      "sha256": "a8bba35ce16291ad770f2f65a9dd7f5b53b91f868823bfb4aae77a2d566c74f6"
+      "source": "/www/luci-static/resources/view/network/wgclients_v1_4_2.js",
+      "path": "htdocs/luci-static/resources/view/network/wgclients_v1_4_2.js",
+      "sha256": "a76d31902ef745784623fee54da2daad907b9e2dcb8dac132fa8e40b3b2314f8"
     },
     {
       "source": "/usr/share/rpcd/ucode/luci.wgclients",
@@ -30,7 +30,7 @@
     {
       "source": "/usr/share/luci/menu.d/luci-wgclients.json",
       "path": "root/usr/share/luci/menu.d/luci-wgclients.json",
-      "sha256": "7683b9d5c7b9da6c0cb0e165fc52f5b087ab5fb2910cbbc41ade1180a3e0cf39"
+      "sha256": "556b72c93aac114501a9535990d3073565791e79b23f1fc0f344752678047d7d"
     },
     {
       "source": "/etc/init.d/wgclients",

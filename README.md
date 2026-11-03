@@ -1,6 +1,6 @@
 # LuCI WG LAN Clients
 
-Version **1.4.1**, exported from the working Kwrt deployment.
+Version **1.4.2**, exported from the working Kwrt deployment.
 
 Give selected LAN clients a mirrored IPv4 address in one or more existing
 WireGuard site networks. Clients keep their LAN addresses; the site router
@@ -10,6 +10,9 @@ address is required when traffic follows the site-router path.
 Open **Network → WG LAN Clients** in LuCI. Click any client-table header to
 sort ascending; click it again to sort descending. LAN and WG IPv4 addresses
 sort numerically, with missing addresses last. Arrows show the active direction.
+The browser remembers the column and direction after enabling/disabling clients,
+refreshing, or returning to the page. Preferences use local storage per router
+origin and browser profile; clearing site data resets them.
 
 ## Modes and interfaces
 
@@ -120,7 +123,7 @@ keys, generated history and router backups are excluded.
 ~~~
 python3 -m py_compile root/usr/libexec/wgclients.py
 node tests/test_ui_sort.js
-node --check htdocs/luci-static/resources/view/network/wgclients_v1_4_1.js
+node --check htdocs/luci-static/resources/view/network/wgclients_v1_4_2.js
 python3 tests/test_policy.py
 sudo python3 tests/test_network.py
 python3 tools/check-export.py

@@ -48,3 +48,8 @@ tables, and action callbacks after sorting. Sorting performs no backend calls.
 The view path is versioned to invalidate cached code on both fixed-version
 Kwrt LuCI and package-timestamp-based OpenWrt LuCI. An interactive browser
 session is still not part of this automated verification.
+
+Version 1.4.2 adds a regression for successful Enable/Disable triggering a
+page reload with the same saved sort. Tests also cover restored direction and
+next-click behavior, later visits, WG network reorder/rename/removal, invalid
+stored preferences, blocked local storage and failed storage writes.
